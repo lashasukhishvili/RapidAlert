@@ -67,3 +67,7 @@ Real-time quality metrics: freshness <=30 s, arrival age p95 over recent packets
 Python 3.12, from backend: `pip install -r requirements.txt`, then `python server.py` (live) or `python server.py --demo` (explicit synthetic mode only). Open http://127.0.0.1:8000. To run the regression tests install `httpx` and run `python -m unittest tests test_detectors test_cloud -v`.
 
 13 tests passed in the authoring environment with synthetic or mocked packets (including cross-origin acceptance/rejection and acquisition callback). Frontend JS syntax and Netlify config generation passed. DNS access to actual providers is unavailable in the authoring environment, ObsPy and Docker are not installed there, so actual upstream decoding, cloud build, live latency, station count and PhaseNet inference remain unverified. The separate simulation does not consume real waveforms. Automatic live multi-station association, hypocentre estimation, regional P/S travel times, shaking thresholds, and prospective validation are prerequisites for any real early warning.
+
+
+### SeedLink timeout hotfix
+The acquisition worker now initializes EasySeedLinkClient without autoconnect, sets an explicit 60-second timeout, and connects only after configuring that timeout. This addresses the shared float/NoneType error seen on ObsPy 1.5.2 in Render. Actual provider connectivity still needs verification after deployment.

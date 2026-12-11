@@ -17,13 +17,21 @@ class CloudTests(unittest.TestCase):
     def test_mock_seedlink(self):
         stations,_=load();net,sta=next(iter(stations));provider={'name':'mock','host':'mock:18000','networks':[net],'selector':'??Z'};store=Store(stations,[provider]);stop=threading.Event();subscriptions=[]
         class MockClient:
-            def __init__(self,host,on_data):self.cb=on_data
-            def get_info(self,_):return f'<seedlink><station network="{net}" name="{sta}"/></seedlink>'
+            def __init__(self,host,autoconnect=True):
+                if autoconnect:raise AssertionError('must configure before connecting')
+                self.conn=types.SimpleNamespace(timeout=None,set_net_timeout=lambda n:setattr(self.conn,'netto',n))
+                self.connected=False
+            def connect(self):
+                if self.conn.timeout!=60.0 or self.conn.netto!=60:raise AssertionError('numeric timeout required')
+                self.connected=True
+            def get_info(self,_):
+                assert self.connected
+                return f'<seedlink><station network="{net}" name="{sta}"/></seedlink>'
             def select_stream(self,*args):subscriptions.append(args)
             def run(self):
-                self.cb(types.SimpleNamespace(stats=types.SimpleNamespace(network=net,station=sta,location='00',channel='BHZ',starttime=types.SimpleNamespace(timestamp=time.time()-2),sampling_rate=50),data=[1,2,3]*16));stop.set()
+                self.on_data(types.SimpleNamespace(stats=types.SimpleNamespace(network=net,station=sta,location='00',channel='BHZ',starttime=types.SimpleNamespace(timestamp=time.time()-2),sampling_rate=50),data=[1,2,3]*16));stop.set()
             def close(self):pass
-        mod=types.ModuleType('obspy.clients.seedlink.easyseedlink');mod.create_client=MockClient
+        mod=types.ModuleType('obspy.clients.seedlink.easyseedlink');mod.EasySeedLinkClient=MockClient
         with patch.dict(sys.modules,{'obspy.clients.seedlink.easyseedlink':mod}):worker(store,provider,stop)
         self.assertEqual(subscriptions,[(net,sta,'??Z')]);self.assertEqual(store.snapshot()['fresh_stations'],1)
     def test_internal_host_redaction(self):

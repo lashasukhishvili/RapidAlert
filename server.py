@@ -88,7 +88,7 @@ def load():
 def worker(store,p,stop):
     name=p['name']; selected=[(n,s) for n,s in store.stations if n in p.get('networks',[]) or '*' in p.get('networks',[])]
     if not selected:store.provider(name,'disabled','No matching stations');return
-    try: from obspy.clients.seedlink.easyseedlink import create_client
+    try: from obspy.clients.seedlink.easyseedlink import EasySeedLinkClient
     except ImportError:store.provider(name,'error','ObsPy not installed. Run pip install -r requirements.txt');return
     backoff=5
     while not stop.is_set():
@@ -98,7 +98,13 @@ def worker(store,p,stop):
             def on_data(tr):
                 st=tr.stats
                 store.ingest(name,st.network,st.station,st.location,st.channel,float(st.starttime.timestamp),float(st.sampling_rate),tr.data)
-            client=create_client(p['host'],on_data=on_data)
+            # ObsPy 1.5.x may compare a numeric network timeout with None
+            # during connect(). Configure the connection before opening it.
+            client=EasySeedLinkClient(p['host'], autoconnect=False)
+            client.conn.timeout=60.0
+            client.conn.set_net_timeout(60)
+            client.on_data=on_data
+            client.connect()
             # Prefer the upstream's advertised station list when standard v3 XML is available.
             # An unrecognized response is not interpreted as an empty inventory.
             wanted=selected
@@ -106,7 +112,8 @@ def worker(store,p,stop):
                 root=ET.fromstring(client.get_info('STATIONS'))
                 offered={(e.get('network'),e.get('name')) for e in root.iter() if e.tag.split('}')[-1].lower()=='station' and e.get('network') and e.get('name')}
                 if offered: wanted=[pair for pair in selected if pair in offered]
-            except Exception:
+            except ET.ParseError:
+                # Nonstandard XML: fall back to the explicit candidate list.
                 pass
             if not wanted:
                 store.provider(name,'no matching stations','No candidate in advertised station inventory')
