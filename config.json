@@ -1,0 +1,53 @@
+{
+  "providers": [
+    {
+      "name": "EarthScope",
+      "host": "rtserve.earthscope.org:18000",
+      "networks": [
+        "*"
+      ],
+      "selector": "??Z",
+      "enabled": true
+    },
+    {
+      "name": "GEOFON",
+      "host": "geofon.gfz.de:18000",
+      "networks": [
+        "*"
+      ],
+      "selector": "??Z",
+      "enabled": true
+    },
+    {
+      "name": "ORFEUS",
+      "host": "eida.orfeus-eu.org:18000",
+      "networks": [
+        "*"
+      ],
+      "selector": "??Z",
+      "enabled": true
+    },
+    {
+      "name": "NSMC internal",
+      "host": "REPLACE_WITH_INTERNAL_HOST:18000",
+      "networks": [
+        "GO"
+      ],
+      "selector": "??Z",
+      "enabled": false
+    }
+  ],
+  "detector": {
+    "sta_s": 0.5,
+    "lta_s": 10,
+    "on": 3.5,
+    "off": 1.5,
+    "persistence_s": 0.08,
+    "holdoff_s": 8,
+    "low_hz": 1,
+    "high_hz": 12,
+    "max_age_s": 15,
+    "min_rate": 20
+  },
+  "phasenet_model": "geofon"
+}

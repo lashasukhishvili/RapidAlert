@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: rapidalert-acquisition
+    runtime: docker
+    plan: starter
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: PHASENET
+        value: "0"

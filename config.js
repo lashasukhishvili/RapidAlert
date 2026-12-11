@@ -1,0 +1,1 @@
+window.RAPIDALERT_BACKEND_URL = "";
